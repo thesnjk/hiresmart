@@ -1,26 +1,137 @@
 @import "tailwindcss";
 
+/* =====================================
+   HireSmart – Global Styles (Tailwind v4)
+   - Design tokens for light + dark
+   - Clean base + components
+   - Gentle gradients for depth
+   ===================================== */
+
+/* ----- Color tokens ----- */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Surfaces */
+  --background: #0b1220;        /* page canvas (dark default) */
+  --surface:    #0f172a;        /* cards/nav surfaces */
+  --muted:      #152039;        /* subtle blocks */
+  --ring:       #60a5fa;        /* focus rings */
+
+  /* Content */
+  --foreground: #e5e7eb;        /* body text */
+  --secondary:  #94a3b8;        /* muted text */
+
+  /* Brand & states */
+  --primary:    #60a5fa;        /* brand blue */
+  --success:    #22c55e;
+  --warn:       #f59e0b;
+  --danger:     #ef4444;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Optional light theme – enable by adding class="light" to <html> or <body> */
+.light {
+  --background: #f8fafc;
+  --surface:    #ffffff;
+  --muted:      #eef2f7;
+  --ring:       #2563eb;
+
+  --foreground: #0f172a;
+  --secondary:  #475569;
+  --primary:    #2563eb;
+  --success:    #16a34a;
+  --warn:       #d97706;
+  --danger:     #dc2626;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* ---------------- Base ---------------- */
+@layer base {
+  :root { color-scheme: dark light; }
+
+  html, body { @apply min-h-screen; }
+
+  body {
+    /* Soft, classy gradient for visual depth */
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgb(56 189 248 / 0.12), transparent 50%),
+      radial-gradient(1000px 500px at -10% 20%, rgb(59 130 246 / 0.10), transparent 55%),
+      radial-gradient(900px 420px at 50% 120%, rgb(168 85 247 / 0.10), transparent 60%),
+      var(--tw-gradient-to, transparent);
+    @apply bg-[color:var(--background)] text-[color:var(--foreground)] antialiased;
+
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+    line-height: 1.6;
+    transition: background-color .2s ease, color .2s ease, box-shadow .2s ease;
   }
+
+  h1 { @apply text-3xl sm:text-4xl font-semibold tracking-tight; }
+  h2 { @apply text-2xl sm:text-3xl font-semibold tracking-tight; }
+  h3 { @apply text-xl  sm:text-2xl font-semibold tracking-tight; }
+  p  { @apply text-[15px] leading-7 text-[color:var(--foreground)]; }
+  a  { @apply text-[color:var(--primary)] underline underline-offset-2 hover:opacity-90; }
+  label { @apply text-sm font-medium text-[color:var(--foreground)]; }
+  small { @apply text-xs text-[color:var(--secondary)]; }
+  hr { @apply border-t border-slate-800/60; }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ------------- Layout helpers ------------- */
+@layer components {
+  /* keep utility 'container' from Tailwind; add our own container helper with a unique name */
+  .hs-container { @apply mx-auto max-w-6xl px-4 sm:px-6 lg:px-8; }
+  .section   { @apply py-6 sm:py-8; }
+
+  /* Surfaces & cards */
+  .surface { @apply rounded-2xl border border-slate-800/60 bg-[color:var(--surface)]/95 shadow-sm backdrop-blur; }
+  .card       { @apply rounded-2xl border border-slate-800/60 bg-[color:var(--surface)]/95 shadow-sm backdrop-blur p-5; }
+  .card-muted { @apply rounded-xl border border-slate-800/40 bg-[color:var(--muted)]/50 p-4; }
+
+  /* top toolbar row (buttons / exports) */
+  .toolbar { @apply mb-4 flex flex-wrap items-center gap-2; }
+  .page-shell { @apply mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8; }
+
+  /* inline status badges */
+  .badge { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium; }
+  .badge-success { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-[color:var(--success)]/15 text-[color:var(--success)]; }
+  .badge-warn    { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-[color:var(--warn)]/15    text-[color:var(--warn)]; }
+  .badge-error   { @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-[color:var(--danger)]/15  text-[color:var(--danger)]; }
+}
+
+/* ---------------- Buttons ---------------- */
+@layer components {
+  .btn { @apply inline-flex items-center justify-center rounded-md px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--ring)] disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary   { @apply bg-[color:var(--primary)] text-white hover:brightness-110; }
+  .btn-secondary { @apply bg-slate-800 text-slate-100 hover:bg-slate-700; }
+  .btn-ghost     { @apply bg-transparent text-[color:var(--foreground)] hover:bg-slate-800/60; }
+  .btn-outline   { @apply border border-slate-700 bg-transparent text-[color:var(--foreground)] hover:bg-slate-800/60; }
+  .btn-danger    { @apply bg-[color:var(--danger)] text-white hover:brightness-110; }
+}
+
+/* ---------------- Forms ---------------- */
+@layer components {
+  .field      { @apply space-y-1.5; }
+  .help-text  { @apply mt-1 text-xs text-[color:var(--secondary)]; }
+  .input { @apply w-full rounded-md border border-slate-700 bg-slate-900/60 px-3 py-2 text-sm text-slate-100 shadow-sm placeholder:text-slate-400 focus:border-[color:var(--ring)] focus:outline-none focus:ring-2 focus:ring-[color:var(--ring)]; }
+  .select { @apply w-full rounded-md border border-slate-700 bg-slate-900/60 px-3 py-2 text-sm text-slate-100 shadow-sm placeholder:text-slate-400 focus:border-[color:var(--ring)] focus:outline-none focus:ring-2 focus:ring-[color:var(--ring)]; }
+  .textarea { @apply w-full rounded-md border border-slate-700 bg-slate-900/60 px-3 py-2 text-sm text-slate-100 shadow-sm placeholder:text-slate-400 focus:border-[color:var(--ring)] focus:outline-none focus:ring-2 focus:ring-[color:var(--ring)] min-h-[120px]; }
+  .input-muted { @apply w-full rounded-md border border-slate-700 bg-slate-900/40 px-3 py-2 text-sm text-slate-100 shadow-sm placeholder:text-slate-400 focus:border-[color:var(--ring)] focus:outline-none focus:ring-2 focus:ring-[color:var(--ring)]; }
+}
+
+/* ---------------- Tables ---------------- */
+@layer components {
+  .table { @apply w-full border-collapse overflow-hidden rounded-xl border border-slate-800/60; }
+  .table thead th       { @apply bg-slate-900/70 px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-slate-300; }
+  .table tbody td       { @apply border-t border-slate-800/60 px-3 py-2 text-sm text-slate-100; }
+  .table tbody tr:hover { @apply bg-slate-800/40; }
+  .table tbody tr:nth-child(odd)  { @apply bg-slate-900/30; }
+  .table tbody tr:nth-child(even) { @apply bg-slate-900/10; }
+  .cell-right { @apply text-right; }
+}
+
+/* -------------- Utility glue -------------- */
+@layer utilities {
+  .muted   { @apply text-sm text-[color:var(--secondary)]; }
+  .glass   { @apply bg-white/5 backdrop-blur-md border border-white/10; }
+  .fade-in { animation: fadeIn .25s ease-out both; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(2px); }
+  to   { opacity: 1; transform: none; }
 }
