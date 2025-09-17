@@ -41,3 +41,5 @@ websockets==15.0.1
 xlsxwriter==3.2.5
 
 pydantic-settings>=2.2,<3
+
+PyJWT==2.9.0
