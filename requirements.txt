@@ -43,4 +43,4 @@ xlsxwriter==3.2.5
 pydantic-settings>=2.2,<3
 
 PyJWT==2.9.0
-stripe&gt;=10,&lt;12
+stripe>=10,<12
