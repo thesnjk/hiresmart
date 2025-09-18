@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import nextdynamic from 'next/dynamic'
+import dynamicImport from 'next/dynamic'
 
 // Force this route to be fully dynamic and never cached
 export const dynamic = 'force-dynamic'
@@ -7,7 +7,7 @@ export const revalidate = 0
 export const fetchCache = 'force-no-store'
 
 // Dynamically import the client component with no SSR to avoid build-time execution
-const PricingPageClient = nextDynamic(() => import('./PricingPageClient'), {
+const PricingPageClient = dynamicImport(() => import('./PricingPageClient'), {
   ssr: false,
 })
 
