@@ -1,23 +1,15 @@
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
+import { Suspense } from 'react'
+import dynamic from 'next/dynamic'
 
-// Ensure this route is always rendered dynamically and never statically cached
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
-export const fetchCache = 'force-no-store';
+// Force this route to be fully dynamic and never cached
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+export const fetchCache = 'force-no-store'
 
-// Load the client-only component (which uses useSearchParams) on the client
+// Dynamically import the client component with no SSR to avoid build-time execution
 const PricingPageClient = dynamic(() => import('./PricingPageClient'), {
   ssr: false,
-  loading: () => (
-    <div
-      className="max-w-5xl mx-auto py-16 px-4 text-center text-sm text-gray-600"
-      aria-busy="true"
-    >
-      Loading pricing…
-    </div>
-  ),
-});
+})
 
 export default function PricingPage() {
   return (
@@ -33,5 +25,5 @@ export default function PricingPage() {
     >
       <PricingPageClient />
     </Suspense>
-  );
+  )
 }

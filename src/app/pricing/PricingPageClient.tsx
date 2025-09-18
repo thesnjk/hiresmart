@@ -1,8 +1,9 @@
 'use client';
 
-import { Suspense, useCallback, useMemo, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? '';
+const apiUrl = (path: string) => (API_BASE ? `${API_BASE}${path}` : path);
 
 /**
  * Env-driven Stripe price IDs (empty string if undefined).
@@ -48,14 +49,10 @@ const ALL_PLANS: Plan[] = [
 ];
 
 /** Simple typed POST helper */
-async function postJSON<TReq extends object, TRes>(
-  url: string,
-  body: TReq,
-): Promise<TRes> {
+async function postJSON<TReq extends object, TRes>(url: string, body: TReq): Promise<TRes> {
   const resp = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    // Important: never send credentials here unless your API requires cookies.
     body: JSON.stringify(body),
   });
   if (!resp.ok) {
@@ -106,31 +103,23 @@ function PlanCard({
 }
 
 function Inner(): JSX.Element {
-  const searchParams = useSearchParams();
-  const fromParam = searchParams.get('from') ?? undefined;
-
   const [loadingPlan, setLoadingPlan] = useState<Plan['id'] | null>(null);
 
-  /**
-   * Only render plans that are "live":
-   * - Free is always visible
-   * - Paid plans require a non-empty stripePriceId
-   */
-  const plans = useMemo(() => {
-    return ALL_PLANS.filter((p) => p.priceMonthlyUsd === 0 || Boolean(p.stripePriceId));
-  }, []);
+  // Only show plans that are “live”: Free always; paid require a price ID.
+  const plans = useMemo(
+    () => ALL_PLANS.filter((p) => p.priceMonthlyUsd === 0 || Boolean(p.stripePriceId)),
+    []
+  );
 
   const handleSelect = useCallback(async (plan: Plan) => {
     try {
       setLoadingPlan(plan.id);
 
       if (plan.id === 'free') {
-        // Optional: call API to set free tier. For now, just navigate to account.
         window.location.href = '/account';
         return;
       }
 
-      // Paid plan: create a Checkout Session via your Next.js API (which proxies to FastAPI)
       type CreateCheckoutReq = {
         price_id: string;
         success_url?: string;
@@ -143,21 +132,15 @@ function Inner(): JSX.Element {
         return;
       }
 
-      const successUrl =
-        typeof window !== 'undefined'
-          ? `${window.location.origin}/account?upgraded=1`
-          : undefined;
-      const cancelUrl =
-        typeof window !== 'undefined'
-          ? `${window.location.origin}/pricing?canceled=1`
-          : undefined;
+      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const successUrl = origin ? `${origin}/account?upgraded=1` : undefined;
+      const cancelUrl = origin ? `${origin}/pricing?canceled=1` : undefined;
 
       const data = await postJSON<CreateCheckoutReq, CreateCheckoutRes>(
-        '/api/billing/create-checkout-session',
-        { price_id: plan.stripePriceId, success_url: successUrl, cancel_url: cancelUrl },
+        apiUrl('/billing/create-checkout-session'),
+        { price_id: plan.stripePriceId, success_url: successUrl, cancel_url: cancelUrl }
       );
 
-      // Redirect to Stripe Checkout
       window.location.href = data.url;
     } catch (err) {
       console.error(err);
@@ -170,12 +153,6 @@ function Inner(): JSX.Element {
   return (
     <div className="mx-auto max-w-6xl p-6">
       <h1 className="text-3xl font-semibold">Pricing</h1>
-      {fromParam ? (
-        <p className="mt-2 text-sm text-gray-500">
-          Navigated from:&nbsp;
-          <span className="font-medium">{fromParam}</span>
-        </p>
-      ) : null}
 
       <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {plans.map((p) => (
@@ -195,7 +172,7 @@ function Inner(): JSX.Element {
           onClick={async () => {
             try {
               type PortalRes = { url: string };
-              const res = await fetch('/api/billing/portal', { method: 'GET' });
+              const res = await fetch(apiUrl('/billing/portal'), { method: 'GET' });
               if (!res.ok) throw new Error('Failed to fetch billing portal');
               const { url } = (await res.json()) as PortalRes;
               window.location.href = url;
@@ -213,10 +190,5 @@ function Inner(): JSX.Element {
 }
 
 export default function PricingPageClient(): JSX.Element {
-  const fallback: ReactNode = <div className="p-6">Loading pricing…</div>;
-  return (
-    <Suspense fallback={fallback}>
-      <Inner />
-    </Suspense>
-  );
+  return <Inner />;
 }
