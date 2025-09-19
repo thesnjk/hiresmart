@@ -32,17 +32,23 @@ frontend_origins = os.getenv("FRONTEND_ORIGINS")
 if frontend_origins:
     allowed_origins = [o.strip() for o in frontend_origins.split(",") if o.strip()]
 else:
-    # sensible defaults for local dev
+    # sensible defaults for local dev + production
     allowed_origins = [
+        # local dev
         "http://localhost:3000",
         "http://127.0.0.1:3000",
+        # production frontend (Vercel)
+        "https://hiresmartapp.com",
+        "https://www.hiresmartapp.com",
+        # fallback to the default Vercel domain for this project
+        "https://hiresmart-frontend.vercel.app",
     ]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["*"],
 )
 
