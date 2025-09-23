@@ -91,12 +91,20 @@ function toUrl(path: string) {
 
 type FetchOptions = RequestInit & { headers?: HeadersInit };
 
+// Modified request function to ensure authenticated requests always carry the token.
+// If no Authorization header is present in mergedHeaders, it explicitly tries to fetch the token with readToken() and attaches it.
 async function request(path: string, options: FetchOptions = {}) {
   const { headers, ...rest } = options;
   const mergedHeaders: HeadersInit = {
     ...(headers || {}),
     ...getAuthHeader(),
   };
+  if (!("Authorization" in mergedHeaders)) {
+    const token = readToken();
+    if (token) {
+      mergedHeaders["Authorization"] = token.startsWith("Bearer ") ? token : `Bearer ${token}`;
+    }
+  }
   const res = await fetch(toUrl(path), {
     ...rest,
     headers: mergedHeaders,
@@ -267,6 +275,12 @@ export async function fetchBillingUsage(init: { token?: string; headers?: Header
     extraHeaders["Authorization"] = init.token.startsWith("Bearer ")
       ? init.token
       : `Bearer ${init.token}`;
+  } else if (!extraHeaders["Authorization"] && !extraHeaders["authorization"]) {
+    // Add Authorization header from getAuthHeader() as fallback if none provided
+    const authHeader = getAuthHeader();
+    if (authHeader.Authorization) {
+      extraHeaders["Authorization"] = authHeader.Authorization;
+    }
   }
 
   const res = await request("/billing/usage", {
@@ -282,7 +296,34 @@ export async function fetchBillingUsage(init: { token?: string; headers?: Header
   return (await res.json()) as BillingUsage;
 }
 
+// Lightweight axios-style helpers for older call-sites that expect api.get()/api.post()
+export async function get<T = any>(path: string, init: FetchOptions = {}): Promise<T> {
+  const res = await request(path, { method: "GET", ...init });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`GET ${path} failed: ${res.status} ${text}`);
+  }
+  // Try to parse JSON; if it fails, return as text
+  const ct = res.headers.get("content-type") || "";
+  if (ct.includes("application/json")) return (await res.json()) as T;
+  return (await res.text()) as unknown as T;
+}
+
+export async function post<T = any>(path: string, body?: any, init: FetchOptions = {}): Promise<T> {
+  const res = await request(path, { method: "POST", body, ...init });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`POST ${path} failed: ${res.status} ${text}`);
+  }
+  const ct = res.headers.get("content-type") || "";
+  if (ct.includes("application/json")) return (await res.json()) as T;
+  return (await res.text()) as unknown as T;
+}
+
 export default {
+  // HTTP helpers (axios-style)
+  get,
+  post,
   // Auth
   login,
   logout,
