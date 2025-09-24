@@ -1,0 +1,9 @@
+storage/
+.env*
+__pycache__/
+node_modules/
+.next/
+.env.local
+*.pyc
+.vscode/
+.DS_Store
